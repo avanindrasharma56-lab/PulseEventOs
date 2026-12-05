@@ -57,8 +57,12 @@ public class StripePaymentGatewayImpl implements PaymentGateway {
     public PaymentWebhookResult processWebhook(String payload, Map<String, String> headers) {
         String signatureHeader = headers.getOrDefault("stripe-signature", headers.get("Stripe-Signature"));
 
-        // If webhook secret is configured and not sandbox default, verify HMAC-SHA256 signature
-        if (stripeWebhookSecret != null && !stripeWebhookSecret.isBlank() && signatureHeader != null) {
+        // If webhook secret is configured, require and verify HMAC-SHA256 signature
+        if (stripeWebhookSecret != null && !stripeWebhookSecret.isBlank()) {
+            if (signatureHeader == null || signatureHeader.isBlank()) {
+                log.warn("Stripe webhook missing Stripe-Signature header");
+                return PaymentWebhookResult.unverified("Missing Stripe-Signature header");
+            }
             boolean valid = verifyStripeSignature(payload, signatureHeader, stripeWebhookSecret);
             if (!valid) {
                 log.warn("Stripe webhook HMAC-SHA256 signature verification failed");

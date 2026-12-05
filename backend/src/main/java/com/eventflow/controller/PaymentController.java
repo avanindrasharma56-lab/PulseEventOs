@@ -76,6 +76,9 @@ public class PaymentController {
             @RequestBody(required = false) String payload,
             @RequestHeader Map<String, String> headers) {
         Map<String, Object> result = paymentService.handleWebhook(provider, payload != null ? payload : "{}", headers);
+        if (Boolean.FALSE.equals(result.get("received"))) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED).body(result);
+        }
         return ResponseEntity.ok(result);
     }
 }
